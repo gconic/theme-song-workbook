@@ -23,7 +23,7 @@
       flow: "", ending: "", timeline: { a: "", b: "", c: "" },
       tempo: "", bpm: "", tempoChange: "",
       lead: "", support: [], rhythm: "", instMode: "lead", techniques: [],
-      genres: [], voice: "", edits: [], editDraft: { where: "", what: "", how: "" }, reask: ""
+      genres: [], voice: "", edits: [], editDraft: { where: "", what: "", how: "" }, reask: "", visited: {}
     };
   }
   function merge(base, extra) {
@@ -44,6 +44,7 @@
   }
   var mine = load();
   var sample = merge(blank(), JSON.parse(JSON.stringify(window.SAMPLE)));
+  sample.visited = {}; ["recipe", "make", "structure", "result"].forEach(function (k) { sample.visited[k] = 1; });
   var sampleMode = false;
   function S() { return sampleMode ? sample : mine; }
   function save() { if (sampleMode) return; try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} }
@@ -74,10 +75,10 @@
 
   var COPY = {};
   var copySeq = 0;
-  function copyBtn(text, label, cls) {
+  function copyBtn(text, label, cls, msg) {
     var k = "c" + (copySeq++);
     COPY[k] = text;
-    return '<button type="button" class="btn ' + (cls || "primary") + '" data-action="copy" data-copy="' + k + '">' + (label || "복사하기") + "</button>";
+    return '<button type="button" class="btn ' + (cls || "primary") + '" data-action="copy" data-copy="' + k + '"' + (msg ? ' data-msg="' + esc(msg) + '"' : "") + ">" + (label || "복사하기") + "</button>";
   }
   function openBtn(url, label) { return '<a class="btn" href="' + url + '" target="_blank" rel="noopener">' + label + "</a>"; }
 
@@ -106,7 +107,7 @@
     return '<div class="field">' + (label ? '<label for="' + id + '">' + label + "</label>" : "") + ctrl + "</div>";
   }
   function head(eyebrow, title, lead, optional) {
-    return '<span class="eyebrow">' + eyebrow + "</span>" + (optional ? '<span class="tag-optional">' + optional + "</span>" : "") +
+    return '<span class="eyebrow">' + eyebrow.replace(/ · \d회차$/, "").replace(/^(\d)회차$/, "$1회차") + "</span>" + (optional ? '<span class="tag-optional">' + optional + "</span>" : "") +
       "<h1>" + title + "</h1>" + (lead ? '<p class="lead">' + lead + "</p>" : "");
   }
   function themeObj() { var id = S().theme; for (var i = 0; i < D.themes.length; i++) if (D.themes[i].id === id) return D.themes[i]; return null; }
@@ -212,7 +213,7 @@
     { id: "tempo", label: "카드 5 빠르기", g: 2, r: pTempo, done: function (s) { return !!s.tempo; } },
     { id: "instruments", label: "카드 6·7 악기", g: 2, r: pInstruments, done: function (s) { return !!s.lead; } },
     { id: "genre", label: "카드 8 장르와 목소리", g: 2, r: pGenre, done: function (s) { return s.genres.length > 0 || !!s.voice; } },
-    { id: "recipe", label: "카드 9 한 문장 만들기", g: 2, r: pRecipe },
+    { id: "recipe", label: "카드 9 한 문장 만들기", g: 2, r: pRecipe, done: function (s) { return !!(s.theme && s.emotion.start && s.flow && s.tempo && s.lead); } },
     { id: "make", label: "플로우 뮤직으로 만들기", g: 3, r: pMake },
     { id: "edit", label: "카드 10 말로 고치기", g: 3, r: pEdit, done: function (s) { return s.edits.length > 0; } },
     { id: "structure", label: "카드 4 곡의 구조 (참고)", g: 3, r: pStructure },
@@ -224,8 +225,12 @@
   function pStart() {
     var sessions = [[1, "내 취향 찾기", ["w1", "w2", "w3", "w4"]], [2, "내 장면 그리기", ["theme", "w5", "emotion", "recipe"]], [3, "음악 만들기", ["make", "edit", "result"]]];
     var short = { w1: "W1 노래 3곡", w2: "W2 귀로 듣기", w3: "W3 AI와 비교", w4: "W4 취향 지도", theme: "카드 0 테마", w5: "W5 장면", emotion: "카드 1~8 단어 고르기", recipe: "카드 9 한 문장", make: "플로우 뮤직", edit: "카드 10 말로 고치기", result: "결과 저장" };
-    return head("W0 · 길잡이", "내 취향을 찾아,<br>나만의 테마곡을 만들어요", "세 번에 걸쳐 진행해요. 오늘 할 일만 보면 돼요.") +
-      '<div class="card">' + field("name", "내 이름 (적지 않아도 돼요)", "예: 김경주") + "</div>" +
+    var st = S(), started = ROUTES.some(function (r) { return r.g > 0 && isDone(r, st); });
+    var todo = null; ROUTES.forEach(function (r) { if (!todo && r.g > 0 && !isDone(r, st)) todo = r; });
+    var cta = started && todo
+      ? '<div class="cta"><div><div class="cta-small">지난번에 여기까지 했어요</div><b>이어서 하기: ' + splitLabel(todo.label).name + '</b></div><a class="btn primary" href="' + link(todo.id) + '">이어서 하기 →</a></div>'
+      : '<div class="cta"><div><div class="cta-small">처음이신가요?</div><b>1회차 첫 단계, 노래 3곡 떠올리기부터 시작해요</b></div><a class="btn primary" href="' + link("w1") + '">시작하기 →</a></div>';
+    return head("W0 · 길잡이", "내 취향을 찾아,<br>나만의 테마곡을 만들어요", "세 번에 걸쳐 진행해요. 오늘 할 일만 보면 돼요.") + cta +
       sessions.map(function (x) {
         return '<div class="session"><div class="when"><b>' + x[0] + '회차</b>' + x[1] + '</div><div class="steps">' +
           x[2].map(function (id, i) { return (i ? '<span class="arrow">→</span>' : "") + '<a href="' + link(id) + '">' + short[id] + "</a>"; }).join("") + "</div></div>";
@@ -239,8 +244,8 @@
       "쓴 내용은 <b>이 컴퓨터에 자동으로 저장</b>돼요. 창을 닫았다 열어도 그대로예요.<br>" +
       "막히면 오른쪽 위 <b>‘예시 보기’</b>를 눌러 가상 인물 김경주 님의 예시를 보세요.<br>" +
       "영어는 몰라도 돼요. AI가 한국어를 잘 못 알아들을 때만 써요.</p></div>" +
-      '<div class="btn-row"><a class="btn primary" href="' + link("w1") + '">W1부터 시작하기</a>' +
-      '<button type="button" class="btn" data-action="reset">처음부터 다시 쓰기</button></div>';
+      '<div class="card">' + field("name", "내 이름 (적지 않아도 돼요. 결과지에 들어가요)", "예: 김경주") + "</div>" +
+      '<div class="btn-row"><button type="button" class="btn" data-action="reset">처음부터 다시 쓰기</button></div>';
   }
 
   function pW1() {
@@ -281,19 +286,22 @@
     var s = S(), d = s.detail || 0, h = head("W3 · 1회차", "AI와 맞춰 보기", "AI의 분석과 내 귀를 비교해요. AI도 틀릴 수 있어요. <b>기준은 내 귀</b>예요.");
     h += '<div class="card"><h2>① 가장 좋아하는 곡 하나 고르기</h2>' + '<div class="chips">' +
       [0, 1, 2].map(function (i) { return chip("detail", i, esc(songName(i)), { num: true }); }).join("") + "</div></div>";
-    h += '<div class="card"><h2>② 제미나이에게 물어보기</h2><p class="hint" style="margin-top:0">복사하기 → 제미나이 열기 → 입력창에 붙여 넣기(Ctrl+V) → 보내기</p>' +
-      '<pre class="prompt">' + esc(w3Prompt(d)) + "</pre>" +
-      '<div class="btn-row">' + copyBtn(w3Prompt(d)) + openBtn(D.links.gemini, "제미나이 열기") + "</div></div>";
+    var miss = !s.songs[d].title ? '<div class="warn">W1에서 이 곡의 제목을 아직 적지 않았어요. <a href="' + link("w1") + '">W1로 가서 적기</a></div>' : "";
+    var noLink = s.songs[d].title && !s.songs[d].link ? '<p class="hint">유튜브 링크가 없어도 괜찮아요. 제목과 가수만으로도 물어볼 수 있어요.</p>' : "";
+    h += '<div class="card"><h2>② 제미나이에게 물어보기</h2>' + miss +
+      '<ol class="howto"><li><b>질문 복사하기</b>를 눌러요</li><li><b>제미나이 열기</b>를 눌러요</li><li>입력창을 누르고 <b>Ctrl+V</b>로 붙여 넣은 뒤 보내요</li></ol>' +
+      '<div class="btn-row">' + copyBtn(w3Prompt(d), "1. 질문 복사하기", "primary", "복사했어요. 이제 ‘제미나이 열기’를 누르세요") + openBtn(D.links.gemini, "2. 제미나이 열기") + "</div>" + noLink +
+      '<details class="peek"><summary>복사되는 질문 내용 보기</summary><pre class="prompt">' + esc(w3Prompt(d)) + "</pre></details></div>";
     var rows = [["tempo", "빠르기"], ["tone", "소리의 색"], ["inst", "악기"], ["flow", "흐름"], ["mood", "분위기"]];
     var p = "songs." + d + ".";
     h += '<div class="card"><h2>③ AI 답과 내 귀 비교하기 <span class="sub">' + esc(songName(d)) + "</span></h2>" +
       '<p class="hint" style="margin-top:0">○ 같아요 · △ 조금 달라요 · × 달라요</p>' +
-      '<table class="table"><thead><tr><th style="width:90px">항목</th><th>AI가 말한 것</th><th style="width:170px">내 귀와 같나요</th><th>내 말로 고치면</th></tr></thead><tbody>' +
+      '<table class="table stack"><thead><tr><th style="width:90px">항목</th><th>AI가 말한 것</th><th style="width:170px">내 귀와 같나요</th><th>내 말로 고치면</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return "<tr><td><b>" + r[1] + "</b></td>" +
-          '<td><input data-bind="' + p + "ai." + r[0] + '" value="' + esc(s.songs[d].ai[r[0]] || "") + '" aria-label="AI가 말한 ' + r[1] + '"' + ro() + "></td>" +
-          '<td><div class="marks">' + ["○", "△", "×"].map(function (m) { return chip(p + "marks." + r[0], m, m); }).join("") + "</div></td>" +
-          '<td><input data-bind="' + p + "fix." + r[0] + '" value="' + esc(s.songs[d].fix[r[0]] || "") + '" aria-label="내 말로 고친 ' + r[1] + '"' + ro() + "></td></tr>";
+          '<td data-label="AI가 말한 것"><input data-bind="' + p + "ai." + r[0] + '" value="' + esc(s.songs[d].ai[r[0]] || "") + '" aria-label="AI가 말한 ' + r[1] + '"' + ro() + "></td>" +
+          '<td data-label="내 귀와 같나요"><div class="marks">' + ["○", "△", "×"].map(function (m) { return chip(p + "marks." + r[0], m, m); }).join("") + "</div></td>" +
+          '<td data-label="내 말로 고치면"><input data-bind="' + p + "fix." + r[0] + '" value="' + esc(s.songs[d].fix[r[0]] || "") + '" aria-label="내 말로 고친 ' + r[1] + '"' + ro() + "></td></tr>";
       }).join("") + "</tbody></table></div>";
     var others = [0, 1, 2].filter(function (i) { return i !== d; });
     h += '<div class="card"><h2>④ 나머지 두 곡은 한 줄로</h2>' + others.map(function (i) {
@@ -500,10 +508,12 @@
   function pRecipe() {
     var h = head("카드 9 · 2회차", "한 문장 만들기", "카드 1~8에서 고른 단어가 자동으로 한 문장이 됐어요. 빈 곳은 ‘고르기’를 눌러 채우세요.");
     h += '<div class="card"><h2>고른 것 확인하기</h2>' + checklist() + "</div>";
-    h += '<div class="card"><h2>완성된 문장</h2><div class="prompt-label">한국어</div><pre class="prompt">' + esc(buildKo()) + "</pre>" +
-      '<div class="btn-row">' + copyBtn(buildKo(), "한국어 문장 복사") + "</div>" +
-      '<div class="prompt-label">영어 <span class="hint">플로우 뮤직이 한국어를 잘 못 알아들을 때</span></div><pre class="prompt">' + esc(buildEn()) + "</pre>" +
-      '<div class="btn-row">' + copyBtn(buildEn(), "영어 문장 복사") + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div></div>";
+    h += '<div class="card"><h2>완성된 문장</h2><div class="prompt-label">한국어</div>' +
+      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildKo(), "한국어 문장 복사", "primary", "복사했어요. ‘플로우 뮤직 열기’를 눌러 붙여 넣으세요") + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div>" +
+      '<pre class="prompt">' + esc(buildKo()) + "</pre>" +
+      '<div class="prompt-label">영어 <span class="hint">플로우 뮤직이 한국어를 잘 못 알아들을 때</span></div>' +
+      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildEn(), "영어 문장 복사", "") + "</div>" +
+      '<pre class="prompt">' + esc(buildEn()) + "</pre></div>";
     h += '<div class="card"><h2>제미나이에게 다듬어 달라고 하기 <span class="tag-optional">선택</span></h2><pre class="prompt light">' + esc(polishPrompt()) + "</pre>" +
       '<div class="btn-row">' + copyBtn(polishPrompt(), "다듬기 질문 복사", "") + openBtn(D.links.gemini, "제미나이 열기") + "</div></div>";
     return h;
@@ -541,7 +551,7 @@
         '<div class="btn-row">' + copyBtn(es.ko, "한국어 복사") + copyBtn(es.en, "영어 복사", "") + '<button type="button" class="btn dark" data-action="add-edit"' + ro() + ">기록에 추가</button></div>"
         : '<p class="hint">‘어떻게’를 고르면 문장이 만들어져요.</p>') + "</div>";
     h += '<div class="card"><h2>수정 기록</h2><p class="hint" style="margin-top:0">○ 좋아졌다 · △ 비슷하다 · × 나빠졌다. 좋아지면 그 버전에서 계속, 나빠지면 이전 버전으로 돌아가요.</p>' +
-      '<table class="table"><thead><tr><th style="width:60px">버전</th><th>바꾼 것</th><th style="width:170px">결과</th><th style="width:60px"></th></tr></thead><tbody>' +
+      '<table class="table stack"><thead><tr><th style="width:60px">버전</th><th>바꾼 것</th><th style="width:170px">결과</th><th style="width:60px"></th></tr></thead><tbody>' +
       "<tr><td><b>v1</b></td><td>첫 생성</td><td>—</td><td></td></tr>" +
       s.edits.map(function (e, i) {
         return "<tr><td><b>v" + (i + 2) + "</b></td><td>" + esc(e.text) + '<div class="hint" style="margin:0">' + esc(e.en || "") + "</div></td>" +
@@ -595,23 +605,53 @@
   var nav = document.getElementById("sidenav");
   function currentId() { return (location.hash.replace(/^#\/?/, "") || "").split("?")[0]; }
 
+  var GTITLE = ["시작", "내 취향 찾기", "내 장면 그리기", "음악 만들기"];
+  var openGroups = {};
+  function splitLabel(label) {
+    var m = label.match(/^(W\d|카드 [\d·]+)\s+(.*)$/);
+    return m ? { code: m[1], name: m[2] } : { code: "", name: label };
+  }
+  function isDone(r, st) { return r.done ? r.done(st) : !!(st.visited && st.visited[r.id]); }
+  function groupRoutes(g) { return ROUTES.filter(function (r) { return r.g === g; }); }
   function renderNav() {
-    var id = currentId(), s = S(), html = "", g = -1;
-    ROUTES.forEach(function (r) {
-      if (r.g !== g) { g = r.g; html += "<h3>" + GROUPS[g] + "</h3>"; }
-      var done = r.done && r.done(s);
-      html += '<a href="' + link(r.id) + '"' + (r.id === id ? ' class="active" aria-current="page"' : "") + ">" + r.label + (done ? ' <span class="done" aria-label="완료">✓</span>' : "") + "</a>";
+    var id = currentId(), s = S(), cur = ROUTES[routeIndex(id)], html = "";
+    html += '<a class="nav-start' + (id === "" ? " active" : "") + '" href="#/"' + (id === "" ? ' aria-current="page"' : "") + '><span class="nav-badge">시작</span>길잡이 · 진행 순서</a>';
+    [1, 2, 3].forEach(function (g) {
+      var rs = groupRoutes(g), countable = rs;
+      var done = rs.filter(function (r) { return isDone(r, s); }).length;
+      var isCur = cur.g === g, open = isCur || openGroups[g];
+      html += '<section class="nav-sec' + (isCur ? " cur" : "") + '"><button type="button" class="nav-head" data-action="nav-toggle" data-g="' + g + '" aria-expanded="' + !!open + '">' +
+        '<span class="nav-badge">' + g + '회차</span><span class="nav-title">' + GTITLE[g] + '</span><span class="nav-prog">' + done + "/" + countable.length + '</span><span class="nav-caret" aria-hidden="true">' + (open ? "▾" : "▸") + "</span></button>";
+      if (open) {
+        html += '<ol class="nav-steps">' + rs.map(function (r, j) {
+          var sl = splitLabel(r.label), d = isDone(r, s), active = r.id === id;
+          return '<li><a href="' + link(r.id) + '" class="' + (active ? "active" : "") + (d ? " done" : "") + '"' + (active ? ' aria-current="page"' : "") + ">" +
+            '<span class="step-dot">' + (d ? "✓" : j + 1) + '</span><span class="step-name">' + sl.name + "</span>" + (sl.code ? '<span class="step-code">' + sl.code + "</span>" : "") + "</a></li>";
+        }).join("") + "</ol>";
+      }
+      html += "</section>";
     });
     nav.innerHTML = html;
+    var a = nav.querySelector("a.active"); if (a && a.scrollIntoView) a.scrollIntoView({ block: "nearest" });
+  }
+  function stepper(i) {
+    var r = ROUTES[i]; if (!r.g) return "";
+    var rs = groupRoutes(r.g), pos = rs.indexOf(r) + 1, s = S();
+    return '<div class="stepper"><div class="stepper-top"><b>' + r.g + "회차 · " + GTITLE[r.g] + "</b><span>" + pos + " / " + rs.length + "단계</span></div>" +
+      '<div class="stepper-bar">' + rs.map(function (x) {
+        var c = x === r ? "cur" : isDone(x, s) ? "done" : "";
+        return '<a href="' + link(x.id) + '" class="seg ' + c + '" title="' + splitLabel(x.label).name + '" aria-label="' + splitLabel(x.label).name + '"></a>';
+      }).join("") + "</div></div>";
   }
   function render() {
     COPY = {}; copySeq = 0;
     var i = routeIndex(currentId()), r = ROUTES[i];
+    if (!sampleMode && r.id && !(mine.visited && mine.visited[r.id])) { mine.visited = mine.visited || {}; mine.visited[r.id] = 1; save(); }
     var banner = sampleMode ? '<div class="sample-banner"><span><b>예시 보는 중</b> · 가상 인물 김경주 님이 작성한 예시예요. 내 내용은 그대로 있어요.</span><button type="button" class="btn" data-action="toggle-sample">내 작성으로 돌아가기</button></div>' : "";
     var prev = ROUTES[i - 1], next = ROUTES[i + 1];
-    var pager = '<div class="pager">' + (prev ? '<a class="btn" href="' + link(prev.id) + '">← ' + prev.label.replace(/^(W\d|카드 [\d·]+)\s*/, "") + "</a>" : "<span></span>") +
-      (next ? '<a class="btn primary" href="' + link(next.id) + '">' + next.label.replace(/^(W\d|카드 [\d·]+)\s*/, "") + " →</a>" : "<span></span>") + "</div>";
-    app.innerHTML = '<div class="page">' + banner + r.r() + pager + "</div>";
+    var pager = '<div class="pager">' + (prev ? '<a class="btn" href="' + link(prev.id) + '"><span class="pg-small">이전</span>← ' + splitLabel(prev.label).name + "</a>" : "<span></span>") +
+      (next ? '<a class="btn primary" href="' + link(next.id) + '"><span class="pg-small">다음</span>' + splitLabel(next.label).name + " →</a>" : "<span></span>") + "</div>";
+    app.innerHTML = '<div class="page">' + banner + stepper(i) + r.r() + pager + "</div>";
     renderNav();
     document.title = r.label + " · 나만의 테마곡 만들기";
     var sb = document.querySelector(".sample-btn");
@@ -624,20 +664,23 @@
   }
 
   /* ---------- 사용자 동작 ---------- */
+  var savedTimer;
+  function flashSaved() { var e = document.getElementById("saved"); if (!e) return; e.classList.add("show"); clearTimeout(savedTimer); savedTimer = setTimeout(function () { e.classList.remove("show"); }, 1500); }
   var toastTimer;
   function toast(msg) {
     var t = document.getElementById("toast");
     t.textContent = msg; t.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
   }
-  function copyText(text) {
+  function copyText(text, msg) {
+    var ok = msg || "복사했어요. 붙여 넣기는 Ctrl+V";
     function fallback() {
       var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); toast("복사했어요. 붙여 넣기는 Ctrl+V"); } catch (e) { toast("복사가 안 됐어요. 글자를 직접 선택해 복사하세요"); }
+      try { document.execCommand("copy"); toast(ok); } catch (e) { toast("복사가 안 됐어요. 글자를 직접 선택해 복사하세요"); }
       document.body.removeChild(ta);
     }
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast("복사했어요. 붙여 넣기는 Ctrl+V"); }, fallback);
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(ok); }, fallback);
     else fallback();
   }
 
@@ -665,12 +708,13 @@
       } else {
         set(path, get(path) === val ? (typeof val === "number" ? (path === "detail" || path === "mapSel" ? val : 0) : "") : val);
       }
-      save(); softRender(); return;
+      save(); flashSaved(); softRender(); return;
     }
     var a = el.getAttribute("data-action"), s2 = S(), v = el.getAttribute("data-value");
     switch (a) {
-      case "copy": copyText(COPY[el.getAttribute("data-copy")] || ""); break;
+      case "copy": copyText(COPY[el.getAttribute("data-copy")] || "", el.getAttribute("data-msg")); break;
       case "toggle-menu": nav.classList.toggle("open"); break;
+      case "nav-toggle": var gg = el.getAttribute("data-g"); openGroups[gg] = !(openGroups[gg] || ROUTES[routeIndex(currentId())].g === Number(gg)); renderNav(); break;
       case "toggle-sample": sampleMode = !sampleMode; softRender(); toast(sampleMode ? "예시를 보고 있어요" : "내 작성으로 돌아왔어요"); break;
       case "font-up": setFont(1); break;
       case "font-down": setFont(-1); break;
@@ -725,7 +769,7 @@
     var el = e.target, path = el.getAttribute && el.getAttribute("data-bind");
     if (!path || sampleMode) return;
     set(path, el.value);
-    save();
+    save(); flashSaved();
     clearTimeout(navTimer); navTimer = setTimeout(renderNav, 400);
   });
   var navTimer;
