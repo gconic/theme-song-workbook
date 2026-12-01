@@ -284,3 +284,6 @@ input:disabled, textarea:disabled { background: #F4F1EC; color: var(--ink); }
 .fm .hl { outline: 3px solid var(--accent); outline-offset: 1px; }
 .fm-num { position: absolute; top: -10px; left: -10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: .75rem; display: flex; align-items: center; justify-content: center; }
 @media (max-width: 520px) { .fm { grid-template-columns: 0 1fr 42%; } .fm-left { display: none; } }
+.sample-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sample-pick .sp { min-height: 40px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.6); background: transparent; color: #fff; cursor: pointer; font-weight: 700; }
+.sample-pick .sp.on { background: #fff; color: var(--ink); }

@@ -157,3 +157,48 @@ window.SAMPLE = {
     { text: "절정에서 합창을 더 크게 해 줘", en: "Make the choir louder in the climax.", mark: "○" }
   ]
 };
+
+// 두 번째 가상 인물 '박순덕'의 작성 예시 (트로트를 좋아하는 분의 코믹 테마)
+window.SAMPLE2 = {
+  name: "박순덕",
+  songs: [
+    { title: "어머나", artist: "장윤정", link: "", when: "2004년쯤, 동네 노래자랑", story: "처음 무대에 서서 불렀는데 인기상을 받았다", feels: ["신나는", "당당한"], feelOther: "",
+      ear: { tempo: "빠름", tone: { warm: "따뜻한", heavy: "가벼운", soft: "부드러운" }, inst: ["북", "관악", "목소리"], flow: "계단", moment: "후렴 시작", momentSound: "다 같이 손뼉 치는 부분" },
+      aiSummary: "경쾌한 리듬의 밝은 트로트", aiMark: "○" },
+    { title: "네박자", artist: "송대관", link: "", when: "친구들과 떠난 관광버스 여행", story: "버스 안에서 다 같이 박자를 맞춰 불렀다", feels: ["신나는", "따뜻한"], feelOther: "",
+      ear: { tempo: "보통", tone: { warm: "따뜻한", heavy: "가벼운", soft: "부드러운" }, inst: ["북", "기타", "목소리"], flow: "계단", moment: "중간쯤", momentSound: "박자를 세는 듯한 부분" },
+      ai: { tempo: "보통, 걷기 좋은 속도", tone: "따뜻하고 가벼움", inst: "드럼, 전자 건반", flow: "잔잔하게 이어짐", mood: "흥겹고 정겨움" },
+      marks: { tempo: "○", tone: "○", inst: "△", flow: "×", mood: "○" },
+      fix: { tempo: "", tone: "", inst: "기타 소리도 들린다", flow: "점점 흥이 쌓인다", mood: "" } },
+    { title: "빙고", artist: "거북이", link: "", when: "손주가 율동하며 따라 부를 때", story: "손주와 거실에서 같이 춤을 췄다", feels: ["신나는", "홀가분한"], feelOther: "",
+      ear: { tempo: "빠름", tone: { warm: "따뜻한", heavy: "가벼운", soft: "거친" }, inst: ["전자음", "북", "목소리"], flow: "폭발", moment: "후렴", momentSound: "모두 같이 외치는 부분" },
+      aiSummary: "밝고 신나는 전자음의 댄스곡", aiMark: "○" }
+  ],
+  detail: 1,
+  map: { 0: { x: 0.76, y: 0.3 }, 1: { x: 0.66, y: 0.44 }, 2: { x: 0.86, y: 0.2 } },
+  common: { tempo: "빠름, 몸이 들썩인다", tone: "따뜻하고 가볍다", inst: "북(드럼), 사람 목소리", flow: "흥이 점점 쌓인다" },
+  dna: "손뼉이 절로 나는 가볍고 경쾌한",
+  partner: "신나는 댄스곡을 좋아할 것 같다",
+  theme: "comic",
+  scene: { when: "지난봄, 처음 간 탁구 교실", where: "동네 탁구장, 회원들과 함께", what: "공을 엉뚱한 데로 날려 모두 웃음이 터진 순간", sense: "탁구공 통통 소리, 창으로 들어온 햇살", body: "얼굴이 빨개졌지만 같이 웃었다", line: "틀려도 괜찮아" },
+  emotion: { start: "신나는", end: "홀가분한" },
+  tone: { warm: -1, heavy: 2, soft: 0, clear: 0, near: 0, simple: 0 },
+  metaphor: "햇살 같은",
+  flow: "steps",
+  ending: "크게 끝나기",
+  timeline: { a: "클라리넷 혼자 톡톡", b: "손뼉과 드럼이 하나씩", c: "트럼펫이 빵 터짐" },
+  tempo: "fast",
+  bpm: "128",
+  tempoChange: "잠깐 느려졌다 다시",
+  lead: "클라리넷",
+  support: ["트럼펫", "휘파람"],
+  rhythm: "손뼉",
+  techniques: ["짧게 끊어서"],
+  genres: ["트로트", "재즈"],
+  voice: "없음(연주곡)",
+  edits: [
+    { text: "처음 30초 클라리넷만 남겨 줘", en: "Keep only the clarinet in the first 30 seconds.", mark: "○" },
+    { text: "곡 전체 더 밝게 해 줘", en: "Make it brighter throughout the song.", mark: "△" },
+    { text: "마지막에 트럼펫을 더 크게 해 줘", en: "Make the trumpet louder at the end.", mark: "○" }
+  ]
+};

@@ -43,10 +43,14 @@
     return blank();
   }
   var mine = load();
-  var sample = merge(blank(), JSON.parse(JSON.stringify(window.SAMPLE)));
-  sample.visited = {}; ["recipe", "make", "structure", "result"].forEach(function (k) { sample.visited[k] = 1; });
-  var sampleMode = false;
-  function S() { return sampleMode ? sample : mine; }
+  var samples = [window.SAMPLE, window.SAMPLE2].map(function (x) {
+    var o = merge(blank(), JSON.parse(JSON.stringify(x)));
+    o.visited = {}; ["recipe", "make", "structure", "result"].forEach(function (k) { o.visited[k] = 1; });
+    return o;
+  });
+  var SAMPLE_INFO = ["김경주 · 각성 테마", "박순덕 · 코믹 테마"];
+  var sampleMode = false, sampleIdx = 0;
+  function S() { return sampleMode ? samples[sampleIdx] : mine; }
   function save() { if (sampleMode) return; try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} }
 
   function get(path) {
@@ -242,7 +246,7 @@
       '<div class="card" style="margin-top:18px"><h2>이렇게 써요</h2>' +
       "<p style=\"margin:0\">버튼을 누르면 고른 것이 <b style=\"color:var(--accent)\">주황색</b>으로 바뀌어요. 다시 누르면 취소돼요.<br>" +
       "쓴 내용은 <b>이 컴퓨터에 자동으로 저장</b>돼요. 창을 닫았다 열어도 그대로예요.<br>" +
-      "막히면 오른쪽 위 <b>‘예시 보기’</b>를 눌러 가상 인물 김경주 님의 예시를 보세요.<br>" +
+      "막히면 오른쪽 위 <b>‘예시 보기’</b>를 눌러 가상 인물 두 분(김경주 님, 박순덕 님)의 예시를 보세요.<br>" +
       "영어는 몰라도 돼요. AI가 한국어를 잘 못 알아들을 때만 써요.</p></div>" +
       '<div class="card">' + field("name", "내 이름 (적지 않아도 돼요. 결과지에 들어가요)", "예: 김경주") + "</div>" +
       '<div class="btn-row"><button type="button" class="btn" data-action="reset">처음부터 다시 쓰기</button></div>';
@@ -676,7 +680,9 @@
     COPY = {}; copySeq = 0;
     var i = routeIndex(currentId()), r = ROUTES[i];
     if (!sampleMode && r.id && !(mine.visited && mine.visited[r.id])) { mine.visited = mine.visited || {}; mine.visited[r.id] = 1; save(); }
-    var banner = sampleMode ? '<div class="sample-banner"><span><b>예시 보는 중</b> · 가상 인물 김경주 님이 작성한 예시예요. 내 내용은 그대로 있어요.</span><button type="button" class="btn" data-action="toggle-sample">내 작성으로 돌아가기</button></div>' : "";
+    var banner = sampleMode ? '<div class="sample-banner"><div><b>예시 보는 중</b> · 가상 인물의 예시예요. 따라 쓰지 말고 참고만 해요. 내 내용은 그대로 있어요.' +
+      '<div class="sample-pick">' + SAMPLE_INFO.map(function (t, k) { return '<button type="button" class="sp' + (k === sampleIdx ? " on" : "") + '" data-action="pick-sample" data-value="' + k + '" aria-pressed="' + (k === sampleIdx) + '">예시 ' + "①②".charAt(k) + " " + t + "</button>"; }).join("") + "</div></div>" +
+      '<button type="button" class="btn" data-action="toggle-sample">내 작성으로 돌아가기</button></div>' : "";
     var prev = ROUTES[i - 1], next = ROUTES[i + 1];
     var pager = '<div class="pager">' + (prev ? '<a class="btn" href="' + link(prev.id) + '"><span class="pg-small">이전</span>← ' + splitLabel(prev.label).name + "</a>" : "<span></span>") +
       (next ? '<a class="btn primary" href="' + link(next.id) + '"><span class="pg-small">다음</span>' + splitLabel(next.label).name + " →</a>" : "<span></span>") + "</div>";
@@ -745,6 +751,7 @@
       case "toggle-menu": nav.classList.toggle("open"); break;
       case "nav-toggle": var gg = el.getAttribute("data-g"); openGroups[gg] = !(openGroups[gg] || ROUTES[routeIndex(currentId())].g === Number(gg)); renderNav(); break;
       case "toggle-sample": sampleMode = !sampleMode; softRender(); toast(sampleMode ? "예시를 보고 있어요" : "내 작성으로 돌아왔어요"); break;
+      case "pick-sample": sampleIdx = Number(v); softRender(); break;
       case "font-up": setFont(1); break;
       case "font-down": setFont(-1); break;
       case "print": window.print(); break;
