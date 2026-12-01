@@ -263,3 +263,24 @@ input:disabled, textarea:disabled { background: #F4F1EC; color: var(--ink); }
   .card { break-inside: avoid; border-color: #999; }
   .prompt { background: #fff; color: #000; border: 1.5px solid #000; }
 }
+
+/* 플로우 뮤직 화면 그림 */
+.fm { display: grid; grid-template-columns: 22% 1fr 32%; border: 1.5px solid #CFC8BE; border-radius: 10px; overflow: hidden; font-size: .72rem; background: #fff; min-height: 230px; font-family: system-ui, sans-serif; }
+.fm-left { background: #F1F2F5; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fm-logo { font-weight: 900; font-size: .8rem; }
+.fm-new { background: #3BA7C4; color: #fff; border-radius: 6px; padding: 4px 8px; font-weight: 700; }
+.fm-line { height: 8px; background: #DADCE2; border-radius: 4px; width: 80%; }
+.fm-line.short { width: 55%; }
+.fm-center { padding: 12px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 10px; }
+.fm-q { font-weight: 900; font-size: .85rem; margin-top: 30px; text-align: center; }
+.fm-ask { width: 100%; border: 1.5px solid #CFD3DA; border-radius: 10px; padding: 10px; color: #6B7280; position: relative; }
+.fm-right { border-left: 1.5px solid #E5E7EB; padding: 10px; display: flex; flex-direction: column; gap: 5px; }
+.fm-title { font-weight: 900; font-size: .85rem; }
+.fm-lab { font-weight: 700; margin-top: 4px; }
+.fm-box { background: #F1F2F5; border-radius: 6px; padding: 8px; color: #6B7280; position: relative; }
+.fm-box.big { min-height: 44px; }
+.fm-switch { display: block; text-align: right; font-size: .65rem; margin-top: 6px; }
+.fm-gen { align-self: flex-end; background: #8ED0E0; color: #fff; border-radius: 6px; padding: 4px 10px; font-weight: 700; margin-top: auto; position: relative; }
+.fm .hl { outline: 3px solid var(--accent); outline-offset: 1px; }
+.fm-num { position: absolute; top: -10px; left: -10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: .75rem; display: flex; align-items: center; justify-content: center; }
+@media (max-width: 520px) { .fm { grid-template-columns: 0 1fr 42%; } .fm-left { display: none; } }

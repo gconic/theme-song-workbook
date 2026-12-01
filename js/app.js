@@ -78,7 +78,7 @@
   function copyBtn(text, label, cls, msg) {
     var k = "c" + (copySeq++);
     COPY[k] = text;
-    return '<button type="button" class="btn ' + (cls || "primary") + '" data-action="copy" data-copy="' + k + '"' + (msg ? ' data-msg="' + esc(msg) + '"' : "") + ">" + (label || "복사하기") + "</button>";
+    return '<button type="button" class="btn ' + (cls === undefined ? "primary" : cls) + '" data-action="copy" data-copy="' + k + '"' + (msg ? ' data-msg="' + esc(msg) + '"' : "") + ">" + (label || "복사하기") + "</button>";
   }
   function openBtn(url, label) { return '<a class="btn" href="' + url + '" target="_blank" rel="noopener">' + label + "</a>"; }
 
@@ -508,24 +508,52 @@
   function pRecipe() {
     var h = head("카드 9 · 2회차", "한 문장 만들기", "카드 1~8에서 고른 단어가 자동으로 한 문장이 됐어요. 빈 곳은 ‘고르기’를 눌러 채우세요.");
     h += '<div class="card"><h2>고른 것 확인하기</h2>' + checklist() + "</div>";
-    h += '<div class="card"><h2>완성된 문장</h2><div class="prompt-label">한국어</div>' +
-      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildKo(), "한국어 문장 복사", "primary", "복사했어요. ‘플로우 뮤직 열기’를 눌러 붙여 넣으세요") + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div>" +
+    h += '<div class="card"><h2>완성된 문장 <span class="sub">플로우 뮤직 오른쪽 Compose → Sound 칸에 넣어요</span></h2><div class="prompt-label">한국어</div>' +
+      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildKo(), "한국어 문장 복사", "primary", "복사했어요. 플로우 뮤직 Compose의 Sound 칸에 붙여 넣으세요") + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div>" +
       '<pre class="prompt">' + esc(buildKo()) + "</pre>" +
       '<div class="prompt-label">영어 <span class="hint">플로우 뮤직이 한국어를 잘 못 알아들을 때</span></div>' +
-      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildEn(), "영어 문장 복사", "") + "</div>" +
-      '<pre class="prompt">' + esc(buildEn()) + "</pre></div>";
+      '<div class="btn-row" style="margin:0 0 10px">' + copyBtn(buildEn(), "영어 문장 복사", "", "복사했어요. 플로우 뮤직 Compose의 Sound 칸에 붙여 넣으세요") + "</div>" +
+      '<pre class="prompt">' + esc(buildEn()) + "</pre>" +
+      '<div class="btn-row"><a class="btn primary" href="' + link("make") + '">플로우 뮤직에 넣는 방법 보기 →</a></div></div>';
     h += '<div class="card"><h2>제미나이에게 다듬어 달라고 하기 <span class="tag-optional">선택</span></h2><pre class="prompt light">' + esc(polishPrompt()) + "</pre>" +
       '<div class="btn-row">' + copyBtn(polishPrompt(), "다듬기 질문 복사", "") + openBtn(D.links.gemini, "제미나이 열기") + "</div></div>";
     return h;
   }
 
+  function flowMock(hl) {
+    function c(n) { return '<span class="fm-num">' + n + "</span>"; }
+    return '<div class="fm" aria-hidden="true">' +
+      '<div class="fm-left"><div class="fm-logo">Flow Music</div><div class="fm-new">New session +</div><div class="fm-line"></div><div class="fm-line"></div><div class="fm-line short"></div></div>' +
+      '<div class="fm-center"><div class="fm-q">What do you want to create?</div><div class="fm-ask' + (hl === "ask" ? " hl" : "") + '">' + (hl === "ask" ? c("!") : "") + "Ask Producer…</div></div>" +
+      '<div class="fm-right' + (hl === "compose" ? " on" : "") + '"><div class="fm-title">Compose</div>' +
+      '<div class="fm-lab">Lyrics</div><div class="fm-box">' + (hl === "compose" ? c(2) : "") + 'Add lyrics…<span class="fm-switch">Instrumental ●</span></div>' +
+      '<div class="fm-lab">Sound</div><div class="fm-box big' + (hl === "compose" ? " hl" : "") + '">' + (hl === "compose" ? c(1) : "") + "Describe the sound…</div>" +
+      '<div class="fm-lab">Details ›</div><div class="fm-gen' + (hl === "compose" ? " hl" : "") + '">' + (hl === "compose" ? c(3) : "") + "Generate</div></div></div>";
+  }
+  function lyricsPrompt() {
+    var sc = S().scene, th = themeObj();
+    return "아래 장면으로 노래 가사를 써 줘. 쉬운 우리말로, 4줄짜리 후렴 하나만.\n\n" +
+      "테마: " + (th ? th.name : "") + "\n장면: " + (sceneText() || "") + "\n그 순간의 한 문장: " + (sc.line || "");
+  }
   function pMake() {
-    var h = head("3회차", "플로우 뮤직으로 만들기", "드디어 음악을 만들어요. 순서대로 따라 하세요.");
-    h += '<div class="card"><h2>1. 플로우 뮤직 열기</h2><p style="margin:0">구글 계정으로 로그인해요.</p><div class="btn-row">' + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div></div>";
-    h += '<div class="card"><h2>2. 내 문장 붙여 넣기</h2><p style="margin:0">아래 버튼으로 복사한 뒤, 플로우 뮤직 입력창에 붙여 넣고(Ctrl+V) 만들기를 눌러요.</p>' +
-      '<div class="btn-row">' + copyBtn(buildKo(), "한국어 문장 복사") + copyBtn(buildEn(), "영어 문장 복사", "") + "</div></div>";
-    h += '<div class="card"><h2>3. 가장 가까운 곡 고르기</h2><p style="margin:0">나온 곡을 끝까지 들어 보고, 완벽한 곡 말고 <b>가장 가까운 곡</b> 하나를 골라요. 이 곡이 첫 번째 버전(v1)이에요.</p></div>';
-    h += '<div class="card"><h2>4. 말로 고치기</h2><p style="margin:0">마음에 안 드는 부분은 한 번에 하나씩 말로 고쳐요.</p><div class="btn-row"><a class="btn primary" href="' + link("edit") + '">카드 10 말로 고치기로 가기</a></div></div>';
+    var s = S(), v = s.voice || "";
+    var h = head("3회차", "플로우 뮤직으로 만들기", "플로우 뮤직 화면은 영어로 되어 있어요. 오른쪽 <b>Compose</b>에서 만들고, 아래쪽 <b>Ask Producer</b>에서 고쳐요.");
+    h += '<div class="card"><h2>플로우 뮤직 화면 미리 보기</h2>' + flowMock("compose") +
+      '<p class="hint">① Sound 칸에 내 문장 붙여 넣기 · ② 연주곡이면 Instrumental 켜기 · ③ Generate 누르기</p></div>';
+    h += '<div class="card"><h2>1. 플로우 뮤직 열기</h2><p style="margin:0">구글 계정으로 로그인한 뒤, 왼쪽 위 <b>New session</b>을 눌러요. 오른쪽에 <b>Compose</b>가 안 보이면 오른쪽 위 아이콘을 눌러 열어요.</p>' +
+      '<div class="btn-row">' + openBtn(D.links.flow, "플로우 뮤직 열기") + "</div></div>";
+    h += '<div class="card"><h2>2. Sound 칸에 내 문장 붙여 넣기</h2><p style="margin:0"><b>Describe the sound…</b>라고 쓰인 칸을 누르고 붙여 넣어요(Ctrl+V). 한국어로 먼저 해 보고, 결과가 엉뚱하면 영어로 바꿔요.</p>' +
+      '<div class="btn-row">' + copyBtn(buildKo(), "한국어 문장 복사", "primary", "복사했어요. Sound 칸에 붙여 넣으세요") + copyBtn(buildEn(), "영어 문장 복사", "", "복사했어요. Sound 칸에 붙여 넣으세요") + "</div>" +
+      (buildKo() === "테마 음악." ? '<div class="warn" style="margin-top:12px">아직 고른 단어가 없어요. <a href="' + link("recipe") + '">카드 9에서 확인하기</a></div>' : "") +
+      '<p class="hint">Advanced와 Details는 처음엔 건드리지 않아요.</p></div>';
+    var lyr;
+    if (v === "노래") lyr = '<p style="margin:0">가사가 필요해요. 제미나이에게 짧은 가사를 부탁해서 <b>Add lyrics…</b> 칸에 붙여 넣어요. <b>Instrumental</b>은 꺼 둬요.</p>' +
+      '<div class="btn-row">' + copyBtn(lyricsPrompt(), "가사 부탁 질문 복사", "primary", "복사했어요. 제미나이에 붙여 넣으세요") + openBtn(D.links.gemini, "제미나이 열기") + "</div>";
+    else if (v === "허밍" || v === "합창") lyr = '<p style="margin:0">' + v + '은 Sound 문장에 이미 들어 있어요. 가사 칸은 비워 둬요.</p><p class="hint">Instrumental을 켜면 목소리가 빠질 수 있어요. 켠 것과 끈 것을 한 번씩 만들어 비교해 보세요.</p>';
+    else lyr = '<p style="margin:0">' + (v ? "연주곡을 골랐어요. " : "목소리를 아직 안 골랐다면 연주곡으로 시작해요. ") + '가사 칸은 비워 두고, <b>Instrumental</b> 스위치를 켜요.</p>';
+    h += '<div class="card"><h2>3. 가사와 Instrumental <span class="sub">내 선택: ' + (v || "안 고름") + "</span></h2>" + lyr + "</div>";
+    h += '<div class="card"><h2>4. Generate 누르고 고르기</h2><p style="margin:0">오른쪽 아래 <b>Generate</b>를 눌러요. 나온 곡을 끝까지 들어 보고, 완벽한 곡 말고 <b>가장 가까운 곡</b> 하나를 골라요. 이 곡이 첫 번째 버전(v1)이에요.</p></div>';
+    h += '<div class="card"><h2>5. 말로 고치기</h2>' + flowMock("ask") + '<p style="margin:12px 0 0">고칠 때는 가운데 아래 <b>Ask Producer…</b> 칸에 고치는 문장을 넣어요.</p><div class="btn-row"><a class="btn primary" href="' + link("edit") + '">카드 10 말로 고치기로 가기</a></div></div>';
     h += '<div class="note">좋아하는 원곡 파일은 올리지 마세요. 분석한 느낌만 말로 전해요.</div>';
     return h;
   }
@@ -543,12 +571,13 @@
   function pEdit() {
     var s = S(), es = editSentence();
     var h = head("카드 10 · 3회차", "말로 고치기", "바이브 코딩처럼 <b>한 번에 한 가지</b>씩만 바꿔 달라고 하세요.");
+    h += '<div class="note"><b>어디에 넣나요?</b> 플로우 뮤직 가운데 아래 <b>Ask Producer…</b> 칸이에요. 고칠 곡이 열려 있는 상태에서 붙여 넣고 보내요. 새 곡이 나오면 들어 보고 아래 기록표에 ○△×를 표시해요.</div>';
     h += '<div class="card"><h2>고치는 문장 만들기 <span class="sub">어디를 + 무엇을 + 어떻게</span></h2>' +
       '<div class="chip-label">어디를</div>' + chips("editDraft.where", D.edit.where.map(function (x) { return x[0]; })) +
       '<div class="chip-label">무엇을</div>' + chips("editDraft.what", D.edit.what.map(function (x) { return x[0]; })) +
       '<div class="chip-label">어떻게</div>' + chips("editDraft.how", D.edit.how.map(function (x) { return x.ko; })) +
       (es ? '<div class="prompt-label">만든 문장</div><pre class="prompt">' + esc(es.ko) + "\n" + esc(es.en) + "</pre>" +
-        '<div class="btn-row">' + copyBtn(es.ko, "한국어 복사") + copyBtn(es.en, "영어 복사", "") + '<button type="button" class="btn dark" data-action="add-edit"' + ro() + ">기록에 추가</button></div>"
+        '<div class="btn-row">' + copyBtn(es.ko, "한국어 복사", "primary", "복사했어요. Ask Producer 칸에 붙여 넣으세요") + copyBtn(es.en, "영어 복사", "", "복사했어요. Ask Producer 칸에 붙여 넣으세요") + '<button type="button" class="btn dark" data-action="add-edit"' + ro() + ">기록에 추가</button></div>"
         : '<p class="hint">‘어떻게’를 고르면 문장이 만들어져요.</p>') + "</div>";
     h += '<div class="card"><h2>수정 기록</h2><p class="hint" style="margin-top:0">○ 좋아졌다 · △ 비슷하다 · × 나빠졌다. 좋아지면 그 버전에서 계속, 나빠지면 이전 버전으로 돌아가요.</p>' +
       '<table class="table stack"><thead><tr><th style="width:60px">버전</th><th>바꾼 것</th><th style="width:170px">결과</th><th style="width:60px"></th></tr></thead><tbody>' +
