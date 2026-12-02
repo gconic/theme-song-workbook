@@ -15,7 +15,7 @@
   }
   function blank() {
     return {
-      name: "", songs: [blankSong(), blankSong(), blankSong()], detail: 0, mapSel: 0, map: {},
+      name: "", songs: [blankSong(), blankSong(), blankSong()], songCount: 1, detail: 0, mapSel: 0, map: {},
       common: { tempo: "", tone: "", inst: "", flow: "" }, dna: "", partner: "",
       theme: "", scene: { when: "", where: "", what: "", sense: "", body: "", line: "" },
       emotion: { start: "", end: "" }, emoMode: "start",
@@ -39,12 +39,27 @@
     return base;
   }
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) return merge(blank(), JSON.parse(raw)); } catch (e) {}
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw), st = merge(blank(), o);
+        if (o.songCount == null) st.songCount = Math.max(1, st.songs.filter(function (x) { return x.title; }).length);
+        return st;
+      }
+    } catch (e) {}
     return blank();
   }
   var mine = load();
   var samples = [window.SAMPLE, window.SAMPLE2].map(function (x) {
     var o = merge(blank(), JSON.parse(JSON.stringify(x)));
+    var d = o.detail || 0;
+    if (d) {
+      var sg = o.songs.splice(d, 1)[0]; o.songs.unshift(sg);
+      var mp = {}; [d].concat([0, 1, 2].filter(function (k) { return k !== d; })).forEach(function (old, nw) { if (o.map[old]) mp[nw] = o.map[old]; }); o.map = mp;
+      o.detail = 0;
+    }
+    o.songCount = 1;
+    if (x.oneSong) { o.common = x.oneSong.common; o.dna = x.oneSong.dna; }
     o.visited = {}; ["recipe", "make", "structure", "result"].forEach(function (k) { o.visited[k] = 1; });
     return o;
   });
@@ -75,6 +90,8 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function ro() { return sampleMode ? " disabled" : ""; }
   function find(list, key) { for (var i = 0; i < list.length; i++) if (list[i][0] === key) return list[i]; return null; }
+  function nSongs() { return Math.min(3, Math.max(1, S().songCount || 1)); }
+  function songIdx() { var a = []; for (var i = 0; i < nSongs(); i++) a.push(i); return a; }
   function songName(i) { var s = S().songs[i]; return s.title ? s.title : "곡 " + "①②③".charAt(i); }
 
   var COPY = {};
@@ -205,7 +222,7 @@
   var GROUPS = ["처음", "1회차 · 내 취향 찾기", "2회차 · 내 장면 그리기", "3회차 · 음악 만들기"];
   var ROUTES = [
     { id: "", label: "W0 시작하기", g: 0, r: pStart },
-    { id: "w1", label: "W1 나의 인생 플레이리스트", g: 1, r: pW1, done: function (s) { return s.songs.some(function (x) { return x.title; }); } },
+    { id: "w1", label: "W1 나의 인생 노래", g: 1, r: pW1, done: function (s) { return s.songs.some(function (x) { return x.title; }); } },
     { id: "w2", label: "W2 귀로 먼저 듣기", g: 1, r: pW2, done: function (s) { return s.songs.some(function (x) { return x.ear.tempo; }); } },
     { id: "w3", label: "W3 AI와 맞춰 보기", g: 1, r: pW3, done: function (s) { return s.songs.some(function (x) { return x.ai.tempo || x.aiSummary; }); } },
     { id: "w4", label: "W4 나의 취향 지도", g: 1, r: pW4, done: function (s) { return !!s.dna; } },
@@ -228,12 +245,12 @@
 
   function pStart() {
     var sessions = [[1, "내 취향 찾기", ["w1", "w2", "w3", "w4"]], [2, "내 장면 그리기", ["theme", "w5", "emotion", "recipe"]], [3, "음악 만들기", ["make", "edit", "result"]]];
-    var short = { w1: "W1 노래 3곡", w2: "W2 귀로 듣기", w3: "W3 AI와 비교", w4: "W4 취향 지도", theme: "카드 0 테마", w5: "W5 장면", emotion: "카드 1~8 단어 고르기", recipe: "카드 9 한 문장", make: "플로우 뮤직", edit: "카드 10 말로 고치기", result: "결과 저장" };
+    var short = { w1: "W1 내 노래 한 곡", w2: "W2 귀로 듣기", w3: "W3 AI와 비교", w4: "W4 취향 지도", theme: "카드 0 테마", w5: "W5 장면", emotion: "카드 1~8 단어 고르기", recipe: "카드 9 한 문장", make: "플로우 뮤직", edit: "카드 10 말로 고치기", result: "결과 저장" };
     var st = S(), started = ROUTES.some(function (r) { return r.g > 0 && isDone(r, st); });
     var todo = null; ROUTES.forEach(function (r) { if (!todo && r.g > 0 && !isDone(r, st)) todo = r; });
     var cta = started && todo
       ? '<div class="cta"><div><div class="cta-small">지난번에 여기까지 했어요</div><b>이어서 하기: ' + splitLabel(todo.label).name + '</b></div><a class="btn primary" href="' + link(todo.id) + '">이어서 하기 →</a></div>'
-      : '<div class="cta"><div><div class="cta-small">처음이신가요?</div><b>1회차 첫 단계, 노래 3곡 떠올리기부터 시작해요</b></div><a class="btn primary" href="' + link("w1") + '">시작하기 →</a></div>';
+      : '<div class="cta"><div><div class="cta-small">처음이신가요?</div><b>1회차 첫 단계, 마음을 움직인 노래 한 곡부터 시작해요</b></div><a class="btn primary" href="' + link("w1") + '">시작하기 →</a></div>';
     return head("W0 · 길잡이", "내 취향을 찾아,<br>나만의 테마곡을 만들어요", "세 번에 걸쳐 진행해요. 오늘 할 일만 보면 돼요.") + cta +
       sessions.map(function (x) {
         return '<div class="session"><div class="when"><b>' + x[0] + '회차</b>' + x[1] + '</div><div class="steps">' +
@@ -253,10 +270,11 @@
   }
 
   function pW1() {
-    var h = head("W1 · 1회차", "나의 인생 플레이리스트", "내 마음을 움직였던 노래 3곡을 떠올려 보세요. 트로트, 가요, 팝, 클래식 모두 좋아요.");
-    for (var i = 0; i < 3; i++) {
+    var n = nSongs();
+    var h = head("W1 · 1회차", "나의 인생 노래", "내 마음을 가장 크게 움직인 노래 <b>한 곡</b>을 떠올려 보세요. 트로트, 가요, 팝, 클래식 모두 좋아요.");
+    for (var i = 0; i < n; i++) {
       var p = "songs." + i + ".";
-      h += '<div class="card"><h2>노래 ' + "①②③".charAt(i) + "</h2>" +
+      h += '<div class="card"><h2>' + (n > 1 ? "노래 " + "①②③".charAt(i) : "내 노래") + (i > 0 ? ' <span class="sub">더 해 보기</span>' : "") + "</h2>" +
         '<div class="grid2">' + field(p + "title", "곡 제목", "예: 사랑으로") + field(p + "artist", "가수", "예: 해바라기") + "</div>" +
         field(p + "link", "유튜브 링크 <span class=\"hint\">유튜브에서 ‘공유 → 복사’ 후 붙여 넣기</span>", "https://youtu.be/...", { type: "url" }) +
         field(p + "when", "처음 들은 때", "예: 1990년쯤, 큰딸 돌잔치") +
@@ -264,13 +282,17 @@
         '<div class="chip-label">들으면 드는 느낌 <span class="hint">여러 개 골라도 돼요</span></div>' + chips(p + "feels", D.feels, { multi: true }) +
         field(p + "feelOther", "", "다른 느낌이 있으면 적어요") + "</div>";
     }
-    return h + '<div class="note"><b>함께 해 보기 · 1분 노래 소개</b><br>짝꿍에게 3곡 중 1곡을 골라 사연을 들려주세요. 듣는 사람은 어떤 느낌일지 먼저 맞혀 봐요.</div>';
+    h += '<div class="btn-row no-print" style="margin:0 0 18px">' +
+      (n < 3 ? '<button type="button" class="btn" data-action="add-song"' + ro() + ">+ 한 곡 더 해 보기 (선택)</button>" : "") +
+      (n > 1 ? '<button type="button" class="btn" data-action="remove-song"' + ro() + ">마지막 곡 빼기</button>" : "") + "</div>" +
+      '<p class="hint" style="margin:-8px 0 18px">한 곡으로 끝까지 가도 충분해요. 시간이 남으면 한 곡을 더해 보세요. 곡이 늘수록 내 취향의 공통점이 또렷해져요.</p>';
+    return h + '<div class="note"><b>함께 해 보기 · 1분 노래 소개</b><br>짝꿍에게 이 노래와 얽힌 사연을 1분 동안 들려주세요. 듣는 사람은 어떤 느낌일지 먼저 맞혀 봐요.</div>';
   }
 
   function pW2() {
     var h = head("W2 · 1회차", "귀로 먼저 듣기", "AI에게 묻기 전에, 내 귀로 먼저 들어요. 들리는 대로 고르세요. 정답은 없어요.");
     h += '<div class="note">눈을 감고 한 번, 화면을 보며 한 번 들어요. 잘 모르겠으면 비워 두세요.</div>';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < nSongs(); i++) {
       var p = "songs." + i + ".ear.", s = S().songs[i];
       h += '<div class="card"><h2>' + esc(songName(i)) + (s.artist ? '<span class="sub">' + esc(s.artist) + "</span>" : "") + "</h2>" +
         (s.link ? '<div class="btn-row" style="margin:0 0 12px">' + openBtn(s.link, "유튜브에서 듣기") + "</div>" : "") +
@@ -287,18 +309,19 @@
   }
 
   function pW3() {
-    var s = S(), d = s.detail || 0, h = head("W3 · 1회차", "AI와 맞춰 보기", "AI의 분석과 내 귀를 비교해요. AI도 틀릴 수 있어요. <b>기준은 내 귀</b>예요.");
-    h += '<div class="card"><h2>① 가장 좋아하는 곡 하나 고르기</h2>' + '<div class="chips">' +
-      [0, 1, 2].map(function (i) { return chip("detail", i, esc(songName(i)), { num: true }); }).join("") + "</div></div>";
+    var s = S(), n = nSongs(), d = Math.min(s.detail || 0, n - 1), h = head("W3 · 1회차", "AI와 맞춰 보기", "AI의 분석과 내 귀를 비교해요. AI도 틀릴 수 있어요. <b>기준은 내 귀</b>예요.");
+    var num = n > 1 ? ["①", "②", "③", "④"] : ["", "①", "②", ""];
+    if (n > 1) h += '<div class="card"><h2>① 자세히 볼 곡 하나 고르기</h2>' + '<div class="chips">' +
+      songIdx().map(function (i) { return chip("detail", i, esc(songName(i)), { num: true }); }).join("") + "</div></div>";
     var miss = !s.songs[d].title ? '<div class="warn">W1에서 이 곡의 제목을 아직 적지 않았어요. <a href="' + link("w1") + '">W1로 가서 적기</a></div>' : "";
     var noLink = s.songs[d].title && !s.songs[d].link ? '<p class="hint">유튜브 링크가 없어도 괜찮아요. 제목과 가수만으로도 물어볼 수 있어요.</p>' : "";
-    h += '<div class="card"><h2>② 제미나이에게 물어보기</h2>' + miss +
+    h += '<div class="card"><h2>' + num[1] + ' 제미나이에게 물어보기 <span class="sub">' + esc(songName(d)) + "</span></h2>" + miss +
       '<ol class="howto"><li><b>질문 복사하기</b>를 눌러요</li><li><b>제미나이 열기</b>를 눌러요</li><li>입력창을 누르고 <b>Ctrl+V</b>로 붙여 넣은 뒤 보내요</li></ol>' +
       '<div class="btn-row">' + copyBtn(w3Prompt(d), "1. 질문 복사하기", "primary", "복사했어요. 이제 ‘제미나이 열기’를 누르세요") + openBtn(D.links.gemini, "2. 제미나이 열기") + "</div>" + noLink +
       '<details class="peek"><summary>복사되는 질문 내용 보기</summary><pre class="prompt">' + esc(w3Prompt(d)) + "</pre></details></div>";
     var rows = [["tempo", "빠르기"], ["tone", "소리의 색"], ["inst", "악기"], ["flow", "흐름"], ["mood", "분위기"]];
     var p = "songs." + d + ".";
-    h += '<div class="card"><h2>③ AI 답과 내 귀 비교하기 <span class="sub">' + esc(songName(d)) + "</span></h2>" +
+    h += '<div class="card"><h2>' + num[2] + ' AI 답과 내 귀 비교하기 <span class="sub">' + esc(songName(d)) + "</span></h2>" +
       '<p class="hint" style="margin-top:0">○ 같아요 · △ 조금 달라요 · × 달라요</p>' +
       '<table class="table stack"><thead><tr><th style="width:90px">항목</th><th>AI가 말한 것</th><th style="width:170px">내 귀와 같나요</th><th>내 말로 고치면</th></tr></thead><tbody>' +
       rows.map(function (r) {
@@ -307,8 +330,8 @@
           '<td data-label="내 귀와 같나요"><div class="marks">' + ["○", "△", "×"].map(function (m) { return chip(p + "marks." + r[0], m, m); }).join("") + "</div></td>" +
           '<td data-label="내 말로 고치면"><input data-bind="' + p + "fix." + r[0] + '" value="' + esc(s.songs[d].fix[r[0]] || "") + '" aria-label="내 말로 고친 ' + r[1] + '"' + ro() + "></td></tr>";
       }).join("") + "</tbody></table></div>";
-    var others = [0, 1, 2].filter(function (i) { return i !== d; });
-    h += '<div class="card"><h2>④ 나머지 두 곡은 한 줄로</h2>' + others.map(function (i) {
+    var others = songIdx().filter(function (i) { return i !== d; });
+    if (others.length) h += '<div class="card"><h2>④ 나머지 곡은 한 줄로</h2>' + others.map(function (i) {
       var q = "songs." + i + ".";
       return '<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><b>' + esc(songName(i)) + "</b>" +
         '<div class="btn-row" style="margin:8px 0">' + copyBtn(summaryPrompt(i), "한 줄 요약 질문 복사", "") + "</div>" +
@@ -323,8 +346,8 @@
   }
 
   function computeCommon() {
-    var songs = S().songs, res = { tempo: [], tone: [], inst: [], flow: [] };
-    function count(vals) { var c = {}; vals.forEach(function (v) { if (v) c[v] = (c[v] || 0) + 1; }); return Object.keys(c).filter(function (k) { return c[k] >= 2; }); }
+    var songs = S().songs.slice(0, nSongs()), need = songs.length > 1 ? 2 : 1, res = { tempo: [], tone: [], inst: [], flow: [] };
+    function count(vals) { var c = {}; vals.forEach(function (v) { if (v) c[v] = (c[v] || 0) + 1; }); return Object.keys(c).filter(function (k) { return c[k] >= need; }); }
     res.tempo = count(songs.map(function (x) { return x.ear.tempo; }));
     ["warm", "heavy", "soft"].forEach(function (k) { res.tone = res.tone.concat(count(songs.map(function (x) { return x.ear.tone[k]; }))); });
     var all = []; songs.forEach(function (x) { all = all.concat(x.ear.inst || []); });
@@ -333,10 +356,10 @@
     return res;
   }
   function pW4() {
-    var s = S(), c = computeCommon();
-    var h = head("W4 · 1회차", "나의 취향 지도", "세 곡은 지도의 어디쯤 있나요? 곡 번호를 고르고 지도를 눌러 점을 찍어요.");
-    h += '<div class="card"><div class="chips" style="margin-bottom:12px">' +
-      [0, 1, 2].map(function (i) { return chip("mapSel", i, "①②③".charAt(i) + " " + esc(songName(i)), { num: true }); }).join("") + "</div>" +
+    var s = S(), c = computeCommon(), n = nSongs();
+    var h = head("W4 · 1회차", "나의 취향 지도", n > 1 ? "곡들은 지도의 어디쯤 있나요? 곡 번호를 고르고 지도를 눌러 점을 찍어요." : "내 노래는 지도의 어디쯤 있나요? 지도를 눌러 점을 찍어요.");
+    h += '<div class="card">' + (n > 1 ? '<div class="chips" style="margin-bottom:12px">' +
+      songIdx().map(function (i) { return chip("mapSel", i, "①②③".charAt(i) + " " + esc(songName(i)), { num: true }); }).join("") + "</div>" : "") +
       '<div class="map-legend"><span><b>세로축 = 에너지</b> · 위로 갈수록 강렬하게</span><span><b>가로축 = 분위기</b> · 오른쪽으로 갈수록 밝게</span></div>' +
       '<div class="map" data-map role="application" aria-label="취향 지도. 누른 곳에 점이 찍혀요">' +
       '<div class="axis-v"></div><div class="axis-h"></div>' +
@@ -344,20 +367,20 @@
       '<div class="q" style="left:12px;bottom:8px">아련한 · 쓸쓸한<br>어둡고 잔잔한</div><div class="q" style="right:12px;bottom:8px;text-align:right">따뜻한 · 평온한<br>밝고 잔잔한</div>' +
       '<div class="lab" style="left:50%;top:6px;transform:translateX(-50%)">▲ 강렬함</div><div class="lab" style="left:50%;bottom:6px;transform:translateX(-50%)">잔잔함 ▼</div>' +
       '<div class="lab" style="left:4px;top:50%;transform:translateY(-50%)">◀ 어두움</div><div class="lab" style="right:4px;top:50%;transform:translateY(-50%)">밝음 ▶</div>' +
-      [0, 1, 2].map(function (i) { var m = s.map[i]; return m ? '<div class="pin" style="left:' + (m.x * 100) + "%;top:" + (m.y * 100) + '%">' + "①②③".charAt(i) + "</div>" : ""; }).join("") +
+      songIdx().map(function (i) { var m = s.map[i]; return m ? '<div class="pin" style="left:' + (m.x * 100) + "%;top:" + (m.y * 100) + '%">' + (n > 1 ? "①②③".charAt(i) : "♪") + "</div>" : ""; }).join("") +
       "</div></div>";
     var sug = [];
     if (c.tempo.length) sug.push("빠르기: " + c.tempo.join(", "));
     if (c.tone.length) sug.push("소리의 색: " + c.tone.join(", "));
     if (c.inst.length) sug.push("악기: " + c.inst.join(", "));
     if (c.flow.length) sug.push("흐름: " + c.flow.join(", "));
-    h += '<div class="card"><h2>세 곡의 공통점 <span class="sub">W2에서 두 곡 이상 고른 것</span></h2>' +
-      (sug.length ? '<div class="note" style="margin-bottom:12px"><b>W2에서 찾은 공통점</b><br>' + esc(sug.join(" · ")) + '<div class="btn-row" style="margin-top:8px"><button type="button" class="btn" data-action="fill-common"' + ro() + ">아래 칸에 옮기기</button></div></div>"
+    h += '<div class="card"><h2>' + (n > 1 ? '곡들의 공통점 <span class="sub">W2에서 두 곡 이상 고른 것</span>' : '이 노래에서 내 마음에 드는 점 <span class="sub">W2에서 고른 것</span>') + "</h2>" +
+      (sug.length ? '<div class="note" style="margin-bottom:12px"><b>W2에서 ' + (n > 1 ? "찾은 공통점" : "고른 것") + "</b><br>" + esc(sug.join(" · ")) + '<div class="btn-row" style="margin-top:8px"><button type="button" class="btn" data-action="fill-common"' + ro() + ">아래 칸에 옮기기</button></div></div>"
         : '<p class="hint" style="margin-top:0">W2에서 고른 것이 아직 없어요. 직접 적어도 돼요.</p>') +
       '<div class="grid2">' + field("common.tempo", "빠르기", "") + field("common.tone", "소리의 색", "") + field("common.inst", "악기", "") + field("common.flow", "흐름", "") + "</div></div>";
     h += '<div class="card"><h2>나의 취향 DNA</h2>' +
       '<div class="field"><label for="f-dna">나는 [ ] 음악에서 힘을 얻는 사람이다.</label><input id="f-dna" data-bind="dna" value="' + esc(s.dna) + '" placeholder="예: 조용히 시작해 현악이 차오르는 따뜻한"' + ro() + "></div>" +
-      '<div class="btn-row" style="margin-top:0"><button type="button" class="btn" data-action="dna-draft"' + ro() + ">공통점으로 초안 만들기</button></div>" +
+      '<div class="btn-row" style="margin-top:0"><button type="button" class="btn" data-action="dna-draft"' + ro() + ">" + (n > 1 ? "공통점으로" : "고른 것으로") + " 초안 만들기</button></div>" +
       (s.dna ? '<pre class="prompt light" style="margin-top:14px">나는 ' + esc(s.dna) + " 음악에서 힘을 얻는 사람이다.</pre>" : "") + "</div>";
     h += '<div class="note"><b>함께 해 보기 · 취향 맞히기</b><br>짝꿍과 화면을 바꿔 보고, 짝꿍이 좋아할 노래를 맞혀 보세요.' + field("partner", "", "내 짐작") + "</div>";
     return h;
@@ -609,8 +632,8 @@
     var s = S(), th = themeObj(), L = [];
     L.push("[나만의 테마곡] " + (s.name || ""));
     L.push("");
-    L.push("■ 나의 인생 플레이리스트");
-    s.songs.forEach(function (x, i) { if (x.title) L.push((i + 1) + ". " + x.title + (x.artist ? " - " + x.artist : "") + (x.story ? " (" + x.story + ")" : "")); });
+    L.push("■ 나의 인생 노래");
+    s.songs.slice(0, nSongs()).forEach(function (x, i) { if (x.title) L.push((i + 1) + ". " + x.title + (x.artist ? " - " + x.artist : "") + (x.story ? " (" + x.story + ")" : "")); });
     if (s.dna) { L.push(""); L.push("■ 나의 취향 DNA"); L.push("나는 " + s.dna + " 음악에서 힘을 얻는 사람이다."); }
     L.push(""); L.push("■ 테마와 장면"); L.push((th ? th.name : "") + " · " + sceneText() + (s.scene.line ? " · \"" + s.scene.line + "\"" : ""));
     L.push(""); L.push("■ 내 테마곡 문장"); L.push(buildKo());
@@ -622,7 +645,7 @@
     var s = S(), th = themeObj();
     var h = head("3회차", "내 결과 저장하기", "지금까지 만든 것을 PDF로 저장하거나, 카카오톡에 붙여 넣어 간직하세요.");
     h += '<div class="btn-row no-print" style="margin:0 0 18px"><button type="button" class="btn primary" data-action="print">PDF로 저장 (인쇄)</button>' + copyBtn(resultText(), "카톡용 글 복사", "") + "</div>";
-    h += '<div class="card"><h2>나의 인생 플레이리스트</h2><dl class="summary" style="margin:0">' + s.songs.map(function (x, i) {
+    h += '<div class="card"><h2>나의 인생 노래</h2><dl class="summary" style="margin:0">' + s.songs.slice(0, nSongs()).map(function (x, i) {
       return x.title ? "<dt>" + (i + 1) + ". " + esc(x.title) + (x.artist ? " - " + esc(x.artist) : "") + "</dt><dd>" + esc([x.when, x.story].filter(Boolean).join(" · ")) + "</dd>" : "";
     }).join("") + "</dl></div>";
     h += '<div class="card"><h2>나의 취향 DNA</h2><p style="margin:0">' + (s.dna ? "나는 " + esc(s.dna) + " 음악에서 힘을 얻는 사람이다." : "—") + "</p></div>";
@@ -692,10 +715,18 @@
     var sb = document.querySelector(".sample-btn");
     sb.classList.toggle("on", sampleMode); sb.textContent = sampleMode ? "예시 닫기" : "예시 보기";
   }
+  var rendering = false;
   function softRender() {
-    var y = window.scrollY;
-    render();
+    if (rendering) return;
+    rendering = true;
+    var y = window.scrollY, ae = document.activeElement, bind = ae && ae.getAttribute && ae.getAttribute("data-bind"), pos = null;
+    try { if (bind && ae.selectionStart != null) pos = ae.selectionStart; } catch (e) {}
+    try { render(); } finally { rendering = false; }
     window.scrollTo(0, y);
+    if (bind) {
+      var el = app.querySelector('[data-bind="' + bind + '"]');
+      if (el) { el.focus({ preventScroll: true }); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} }
+    }
   }
 
   /* ---------- 사용자 동작 ---------- */
@@ -728,7 +759,8 @@
       var x = Math.min(0.97, Math.max(0.03, (e.clientX - rect.left) / rect.width));
       var y = Math.min(0.95, Math.max(0.05, (e.clientY - rect.top) / rect.height));
       var s = S(); s.map[s.mapSel] = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
-      if (s.mapSel < 2 && !s.map[s.mapSel + 1]) s.mapSel++;
+      if (s.mapSel < nSongs() - 1 && !s.map[s.mapSel + 1]) s.mapSel++;
+      if (s.mapSel > nSongs() - 1) s.mapSel = 0;
       save(); softRender(); return;
     }
     if (el.hasAttribute("data-chip")) {
@@ -777,6 +809,10 @@
             if (i2 >= 0) s2.support.splice(i2, 1);
             else { if (s2.support.length >= 2) { toast("조연은 2개까지 고를 수 있어요"); return; } if (s2.lead === v) s2.lead = ""; s2.support.push(v); }
           }
+        } else if (a === "add-song") {
+          s2.songCount = Math.min(3, nSongs() + 1); toast("한 곡을 더했어요");
+        } else if (a === "remove-song") {
+          s2.songCount = Math.max(1, nSongs() - 1); if (s2.detail >= s2.songCount) s2.detail = 0; if (s2.mapSel >= s2.songCount) s2.mapSel = 0;
         } else if (a === "fill-common") {
           var c = computeCommon();
           s2.common = { tempo: c.tempo.join(", "), tone: c.tone.join(", "), inst: c.inst.join(", "), flow: c.flow.join(", ") };
@@ -786,7 +822,7 @@
           if (cc.inst.length) parts.push(cc.inst.join("과 ") + iga(cc.inst[cc.inst.length - 1]) + " 들리는");
           if (cc.flow.length) parts.push(fmap[cc.flow[0]] || cc.flow[0]);
           if (cc.tone.length) parts.push(cc.tone[cc.tone.length - 1]);
-          if (!parts.length) { toast("W2에서 두 곡 이상 고른 것이 있어야 초안을 만들 수 있어요"); return; }
+          if (!parts.length) { toast(nSongs() > 1 ? "W2에서 두 곡 이상 고른 것이 있어야 초안을 만들 수 있어요" : "W2에서 고른 것이 있어야 초안을 만들 수 있어요"); return; }
           s2.dna = parts.join(" ");
           toast("초안을 만들었어요. 내 말로 고쳐 보세요");
         } else if (a === "add-edit") {
@@ -811,7 +847,9 @@
   var navTimer;
   // 미리보기가 있는 칸은 입력을 마치면 다시 그림
   document.addEventListener("change", function (e) {
-    if (e.target.getAttribute && e.target.getAttribute("data-bind") && !sampleMode) softRender();
+    if (rendering || sampleMode || !(e.target.getAttribute && e.target.getAttribute("data-bind"))) return;
+    if (!app.querySelector(".prompt, .summary")) return; // 미리보기가 없는 화면은 다시 그리지 않음
+    setTimeout(softRender, 0);
   });
 
   function setFont(dir) {
